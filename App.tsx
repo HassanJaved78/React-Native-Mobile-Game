@@ -1,16 +1,23 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
 import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+
+import MemoryMatchScreen from './src/screens/MemoryMatchScreen';
+
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+  NativeAnimationApiX,
+  NativeAnimationApiXY,
+} from './src/components/AnimatedApi/NativeAnimationApi';
+import Interpolation from './src/components/AnimatedApi/Interpolation';
+
+function AppContent() {
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* <NativeAnimationApiXY /> */}
+      {/* <Interpolation /> */}
+      <MemoryMatchScreen />
+    </SafeAreaView>
+  );
+}
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -23,22 +30,10 @@ function App() {
   );
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    // backgroundColor: 'transparent',
   },
 });
 
