@@ -7,12 +7,18 @@ import {
   useWindowDimensions,
   Modal,
   TouchableOpacity,
+  Alert,
+  BackHandler,
 } from 'react-native';
 import { s, vs } from 'react-native-size-matters';
 
 import { animals } from '../data/animals';
 
 import MemoryCard from '../components/memory/MemoryCard';
+import PauseModal from '../components/common/PauseModal';
+import ExitModal from '../components/common/ExitModal';
+
+import { playSound } from '../utils/soundManager';
 
 const shuffleCards = () => {
   // first we create pair of each card so we hav two card and give each a unique id
@@ -28,7 +34,7 @@ const shuffleCards = () => {
   return pairedAnimals.sort(() => Math.random() - 0.5);
 };
 
-export default function MemoryMatchScreen() {
+export default function MemoryMatchScreen({ navigation }) {
   const [cards, setCards] = useState(shuffleCards());
   const [selectedCards, setSelectedCards] = useState([]);
 
@@ -37,16 +43,26 @@ export default function MemoryMatchScreen() {
   const [seconds, setSeconds] = useState(0);
   const [isGameStarted, setIsGameStarted] = useState(false);
 
+  const [isPaused, setIsPaused] = useState(false);
+  const [showExitModal, setShowExitModal] = useState(false);
+
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
 
   const numColumns = isLandscape ? 6 : 3;
 
+  useEffect(() => {
+    playSound('gameStart');
+  }, []);
+
   const handleCardPress = selectedCard => {
+    if (isPaused || showExitModal) return;
     // only two cards can be selected at a time
     if (selectedCards.length === 2) return;
 
     if (selectedCard.isFlipped || selectedCard.isMatched) return;
+
+    playSound('cardFlip');
 
     setIsGameStarted(true);
     // flip selected card
@@ -81,7 +97,7 @@ export default function MemoryMatchScreen() {
           card.id === firstCard.id ? { ...card, isMatched: true } : card,
         ),
       );
-
+      playSound('match');
       // selected cards
       setSelectedCards([]);
     }
@@ -98,6 +114,7 @@ export default function MemoryMatchScreen() {
           ),
         );
 
+        playSound('mismatch');
         // reset selected cards
         setSelectedCards([]);
       }, 750);
@@ -105,11 +122,15 @@ export default function MemoryMatchScreen() {
   };
 
   const restartGame = () => {
+    playSound('buttonTap');
+    playSound('gameStart');
+
     setCards(shuffleCards());
     setSelectedCards([]);
     setMoves(0);
     setSeconds(0);
     setIsGameStarted(false);
+    setIsPaused(false);
   };
 
   const formatTime = () => {
@@ -121,17 +142,50 @@ export default function MemoryMatchScreen() {
     ).padStart(2, '0')}`;
   };
 
-  const isGameCompleted = cards.every(card => card.isMatched);
+  const isGameCompleted =
+    cards.length > 0 && cards.every(card => card.isMatched);
 
   useEffect(() => {
-    if (!isGameStarted || isGameCompleted) return;
+    if (isGameCompleted) {
+      playSound('gameWin');
+    }
+  }, [isGameCompleted]);
+
+  useEffect(() => {
+    if (!isGameStarted || isGameCompleted || isPaused) return;
 
     const timer = setInterval(() => {
       setSeconds(prevSeconds => prevSeconds + 1);
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isGameStarted, isGameCompleted]);
+  }, [isGameStarted, isGameCompleted, isPaused]);
+
+  const confirmExit = () => {
+    setShowExitModal(true);
+  };
+
+  const handleExit = () => {
+    setShowExitModal(false);
+    setIsPaused(false);
+    navigation.popToTop();
+  };
+
+  useEffect(() => {
+    const backHandler = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (isPaused) {
+          return true;
+        }
+
+        confirmExit();
+        return true;
+      },
+    );
+
+    return () => backHandler.remove();
+  }, [isPaused]);
 
   return (
     <View style={styles.container}>
@@ -161,6 +215,13 @@ export default function MemoryMatchScreen() {
                 marginBottom: isLandscape ? 0 : vs(8),
               }}
             >
+              <TouchableOpacity
+                style={styles.pauseButton}
+                onPress={() => setIsPaused(true)}
+              >
+                <Text style={styles.pauseButtonText}>Ⅱ</Text>
+              </TouchableOpacity>
+
               <Text style={styles.title}>Memory Match</Text>
 
               <Text style={styles.subtitle}>
@@ -185,7 +246,6 @@ export default function MemoryMatchScreen() {
           }
         />
       </View>
-
       {/* show modal after game completed */}
       {isGameCompleted && (
         <Modal
@@ -221,6 +281,20 @@ export default function MemoryMatchScreen() {
           </View>
         </Modal>
       )}
+      {/* Pause Modal */}
+      <PauseModal
+        isPaused={isPaused}
+        setIsPaused={setIsPaused}
+        restartGame={restartGame}
+        confirmExit={confirmExit}
+      />
+
+      {/* Exit Modal */}
+      <ExitModal
+        visible={showExitModal}
+        setShowExitModal={setShowExitModal}
+        handleExit={handleExit}
+      />
     </View>
   );
 }
@@ -326,5 +400,22 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     // color: '#673AB7',
     marginTop: vs(8),
+  },
+  pauseButton: {
+    backgroundColor: '#6C4AB6',
+    padding: s(8),
+    paddingHorizontal: s(14),
+    borderRadius: 10,
+    alignItems: 'center',
+    marginVertical: vs(10),
+    position: 'absolute',
+    top: vs(4),
+    right: s(4),
+  },
+
+  pauseButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });

@@ -3,7 +3,6 @@ import {
   Image,
   StyleSheet,
   Animated,
-  Text,
   useAnimatedValue,
   Easing,
   useWindowDimensions,
@@ -54,7 +53,7 @@ export default function MemoryCard({ data, isFlipped, handlePress }) {
         style={[styles.face, frontAnimationStyle, styles.frontFace]}
       >
         <Image
-          style={styles.dataImage}
+          style={styles.cardImage}
           source={data.image}
           resizeMode="cover"
         />
@@ -62,7 +61,11 @@ export default function MemoryCard({ data, isFlipped, handlePress }) {
 
       {/* back side */}
       <Animated.View style={[styles.face, backAnimationStyle, styles.backFace]}>
-        <Text style={styles.questionMark}>?</Text>
+        <Image
+          style={styles.cardImage}
+          resizeMode="cover"
+          source={require('../../assets/backgrounds/card-back.png')}
+        />
       </Animated.View>
     </Pressable>
   );
@@ -101,7 +104,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
 
-  dataImage: {
+  cardImage: {
     width: '100%',
     height: '100%',
     borderRadius: s(8),

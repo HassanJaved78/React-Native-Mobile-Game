@@ -1,20 +1,34 @@
 import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import MemoryMatchScreen from './src/screens/MemoryMatchScreen';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import {
-  NativeAnimationApiX,
-  NativeAnimationApiXY,
-} from './src/components/AnimatedApi/NativeAnimationApi';
-import Interpolation from './src/components/AnimatedApi/Interpolation';
+import MemoryMatchScreen from './src/screens/MemoryMatchScreen';
+import HomeScreen from './src/screens/HomeScreen';
+
+const Stack = createNativeStackNavigator();
 
 function AppContent() {
   return (
     <SafeAreaView style={styles.container}>
-      {/* <NativeAnimationApiXY /> */}
-      {/* <Interpolation /> */}
-      <MemoryMatchScreen />
+      <NavigationContainer>
+        <Stack.Navigator
+          initialRouteName="Home"
+          screenOptions={{
+            headerShown: false,
+          }}
+        >
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen
+            options={{
+              gestureEnabled: false,
+            }}
+            name="MemoryMatch"
+            component={MemoryMatchScreen}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
     </SafeAreaView>
   );
 }
